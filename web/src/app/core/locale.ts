@@ -42,6 +42,8 @@ export function rememberLocale(locale: WikiLocale): void {
   try { localStorage.setItem(PREFERENCE, locale); } catch { /* storage unavailable */ }
 }
 
+/** The reader opened the language-neutral home page `/`: it stays its own canonical address (x-default). */
+export const ROOT_ENTRY = location.pathname === '/' && !location.hash;
 export const ENTRY = entryUrl(new URL(location.href), preference(), navigator.languages?.length ? navigator.languages : [navigator.language]);
 export const LOCALE = ENTRY.locale;
 export const DATA_DIR = LOCALE === 'en' ? 'data/en' : 'data';

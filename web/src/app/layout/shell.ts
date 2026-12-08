@@ -2,7 +2,7 @@ import { Component, ElementRef, inject, signal, viewChild } from '@angular/core'
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Meta } from '@angular/platform-browser';
 import { SITE } from '../core/site';
-import { LOCALE, localized, pathLocale, rememberLocale, t, unlocalized } from '../core/locale';
+import { LOCALE, ROOT_ENTRY, localized, pathLocale, rememberLocale, t, unlocalized } from '../core/locale';
 import { Theme } from '../core/theme';
 import { WikiData } from '../core/wiki-data';
 import { SearchBox } from './search-box';
@@ -115,11 +115,14 @@ export class Shell {
       const article = data.get(path.split('/')[1]);
       const description = article?.summary || SITE.sections.find(([p]) => '/' + p === path)?.[2] || SITE.about;
       meta.updateTag({ name: 'description', content: description });
-      if (canonical) canonical.href = SITE.url + localized(article ? '/' + article.slug : path, article?.language ?? LOCALE);
+      // `/` picks the reader's language itself: it is the home pages' x-default, and canonical when opened as such
+      const home = path === '/';
+      if (canonical) canonical.href = home && ROOT_ENTRY ? SITE.url + '/'
+        : SITE.url + localized(article ? '/' + article.slug : path, article?.language ?? LOCALE);
       for (const lang of ['ru', 'en', 'x-default'] as const) {
         const alternate = document.head.querySelector<HTMLLinkElement>(`link[hreflang="${lang}"]`);
         const target = article ? '/' + article.slug : path;
-        if (alternate) alternate.href = SITE.url + localized(target, lang === 'x-default' ? 'ru' : lang);
+        if (alternate) alternate.href = SITE.url + (lang === 'x-default' && home ? '/' : localized(target, lang === 'x-default' ? 'ru' : lang));
       }
     });
   }

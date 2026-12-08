@@ -1,9 +1,9 @@
 // Local preview of the built site with Cloudflare's rules (see wrangler.jsonc): /slug serves slug.html,
-// a real file is served as is, and any other path falls back to index.html (the app routes it).
+// a real file is served as is, and any other path gets 404.html with a 404 status (the app still routes it).
 // Usage: node scripts/serve.mjs [port]   (after `npm run build`)
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
-import { dirname, extname, join, normalize } from 'node:path';
+import { dirname, extname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'web', 'browser');
@@ -22,7 +22,7 @@ const REDIRECTS = new Map(await readFile(join(ROOT, '_redirects'), 'utf8').then(
 const isFile = (p) => stat(p).then((s) => s.isFile(), () => false);
 
 createServer(async (req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  const path = posix.normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
   const redirect = REDIRECTS.get(path.replace(/\/$/, '') || '/');
   if (redirect) {
     const { search } = new URL(req.url, 'http://x');
@@ -30,13 +30,13 @@ createServer(async (req, res) => {
     return;
   }
   const file = join(ROOT, path);
-  let target = join(ROOT, 'index.html');
+  let target = join(ROOT, path === '/' ? 'index.html' : '404.html');
   if (path !== '/' && (await isFile(file))) target = file;
   else if (path !== '/' && (await isFile(file.replace(/\/$/, '') + '.html'))) target = file.replace(/\/$/, '') + '.html';
   else if (path !== '/' && (await isFile(join(file, 'index.html')))) target = join(file, 'index.html');
   try {
     const body = await readFile(target);
-    res.writeHead(200, { 'Content-Type': TYPES[extname(target)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.writeHead(target.endsWith('404.html') && !path.endsWith('404.html') ? 404 : 200, { 'Content-Type': TYPES[extname(target)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' });
     res.end(body);
   } catch {
     res.writeHead(500).end();

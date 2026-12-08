@@ -2,7 +2,7 @@
   <div class="page" [class.book-page]="bookView()">
     <div class="crumbs">
       <a routerLink="/">{{ t('Заглавная', 'Home') }}</a> /
-      <a [routerLink]="'/c/' + m.type">{{ types[m.type].many }}</a>
+      <a [routerLink]="m.type === 'event' ? '/chronology' : '/c/' + m.type">{{ types[m.type].many }}</a>
     </div>
 
     @if (m.language) {

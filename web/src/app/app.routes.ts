@@ -79,6 +79,8 @@ export const routes: Routes = [
     title: sectionTitle('novoe'),
     loadComponent: () => import('./pages/changes/changes').then((m) => m.ChangesPage),
   },
+  // the timeline is the event category under its own name
+  { path: 'c/event', redirectTo: 'chronology' },
   {
     path: 'c/:type',
     loadComponent: () => import('./pages/category/category').then((m) => m.CategoryPage),
