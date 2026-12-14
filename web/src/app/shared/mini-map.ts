@@ -14,7 +14,8 @@ const W0 = SITE.map.w, H0 = SITE.map.h;
       <div class="mm" [style.aspect-ratio]="b.ratio">
         <img [src]="mapImage" alt="" loading="lazy" [style.width.%]="10000 / b.w" [style.left.%]="(-b.x / b.w) * 100" [style.top.%]="(-b.y / b.h) * 100" />
         @for (p of pins(); track p.k) {
-          <a class="pin" [class.on]="p.k === focus()" [class.land]="p.kind === 'land'" [routerLink]="'/' + p.k" [attr.aria-label]="p.title"
+          <!-- map-only places have no article: open them on the map instead of a missing /slug page -->
+          <a class="pin" [class.on]="p.k === focus()" [class.land]="p.kind === 'land'" [routerLink]="p.linked ? '/' + p.k : '/map'" [queryParams]="p.linked ? null : { p: p.k }" [attr.aria-label]="p.title"
             [style.left.%]="((p.x - b.x) / b.w) * 100" [style.top.%]="((p.y - b.y) / b.h) * 100"><i></i>@if (labels()) {<span>{{ p.title }}</span>}</a>
         }
       </div>
@@ -45,7 +46,7 @@ export class MiniMap {
 
   protected readonly pins = computed(() => {
     const places = this.data.extra().map.places;
-    return this.keys().filter((k) => places[k]).map((k) => ({ k, ...places[k], title: this.data.title(k) }));
+    return this.keys().filter((k) => places[k]).map((k) => ({ k, ...places[k], title: this.data.title(k), linked: !!this.data.get(k) }));
   });
 
   protected readonly box = computed(() => {

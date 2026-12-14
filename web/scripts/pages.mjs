@@ -1,6 +1,7 @@
 // After ng build, generate article HTML and discovery metadata for each language.
 // Unprefixed article and section addresses redirect (301) to their Russian page; only the home page `/`
-// stays unprefixed and resolves the reader's language on startup, so it is the x-default of the home pages.
+// stays unprefixed and resolves the reader's language on startup. It is not a page of its own for search:
+// its canonical is the language home it shows (/ru/ as prerendered), so it never competes with /en/.
 // Every address without a page of its own (old /slug/h-section links, /search/…, mistyped slugs) gets 404.html:
 // the same app with a 404 status, so readers still land on the right page and Google drops the address.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -22,8 +23,8 @@ const pathLocale = (p) => /^\/(ru|en)(?=\/|$)/.test(p);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const href = (lang, path) => `/${lang}/${path}`;
 const url = (lang, path) => ru.url + href(lang, path);
-// the home page's x-default is the language-neutral `/`; elsewhere it is the Russian page
-const xDefault = (path) => (path === '' ? ru.url + '/' : url('ru', path));
+// x-default is the Russian page, the home page included (`/` canonicalises to a language home)
+const xDefault = (path) => url('ru', path);
 // the timeline is the event category under its own name: c/event is not a separate page
 const typePath = (type) => (type === 'event' ? 'chronology' : 'c/' + type);
 const urls = [];
@@ -37,9 +38,9 @@ function websiteJson(lang) {
     .replace(/</g, '\\u003c');
 }
 
-function page(lang, { path, title, description, image, type = 'website', body = '', translated = true, root = false }) {
+function page(lang, { path, title, description, image, type = 'website', body = '', translated = true }) {
   const name = configs[lang].name;
-  const canonical = root ? ru.url + '/' : url(translated || lang === 'ru' ? lang : 'ru', path);
+  const canonical = url(translated || lang === 'ru' ? lang : 'ru', path);
   const head = [
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(description)}" />`,
@@ -96,9 +97,8 @@ for (const lang of ['ru', 'en']) {
     const { path, translated } = options;
     const file = path ? path + '.html' : 'index.html';
     write(`${lang}/${file}`, page(lang, options));
-    if (lang === 'ru') path ? redirects.push(`/${path} /ru/${path} 301`) : write(file, page(lang, { ...options, root: true }));
+    if (lang === 'ru') path ? redirects.push(`/${path} /ru/${path} 301`) : write(file, page(lang, options));
     if (lang === 'ru' || translated !== false) urls.push(url(lang, path));
-    if (lang === 'ru' && !path) urls.push(ru.url + '/');
   }
   for (const a of articles) {
     const { html, infobox } = read(OUT, dataDir, 'a', a.slug + '.json');
