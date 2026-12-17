@@ -23,6 +23,9 @@ const isFile = (p) => stat(p).then((s) => s.isFile(), () => false);
 
 createServer(async (req, res) => {
   const path = posix.normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  // old map and relations links, as worker.js moves them
+  const [, detailPage, detail] = /^(\/(?:ru|en)\/(?:map|relations))\?(?:p|id)=([^&]+)/.exec(req.url) ?? [];
+  if (detail) return void res.writeHead(301, { Location: `${detailPage}#${detail}` }).end();
   const redirect = REDIRECTS.get(path.replace(/\/$/, '') || '/');
   if (redirect) {
     const { search } = new URL(req.url, 'http://x');

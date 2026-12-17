@@ -73,6 +73,8 @@ export class ArticlePage {
   readonly slug = input.required<string>();
   readonly anchor = input<string>();
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment);
+  /** The section in the address: /slug#h-…, or /slug/h-… in links from before sections were fragments. */
+  protected readonly section = computed(() => this.anchor() ?? this.fragment());
 
   protected readonly data = inject(WikiData);
   protected readonly spoilers = inject(Spoilers);
@@ -196,12 +198,12 @@ export class ArticlePage {
       if (this.spoilers.partly(m)) applySpoilers(el, level, (o) => this.spoilers.bookTitle(o));
       if (SITE.issues) addReportButtons(el);
     });
-    // Jump to /slug/anchor once the body is in place: smoothly within the article already on screen,
+    // Jump to the section in the address once the body is in place: smoothly within the article already on screen,
     // at once when arriving from elsewhere. A heading inside a folded spoiler section lands on the fold.
     let shown = '';
     let fallback: ReturnType<typeof setTimeout> | undefined;
     effect(() => {
-      const a = this.anchor() ?? this.fragment(), b = this.articleBody(), slug = this.slug();
+      const a = this.section(), b = this.articleBody(), slug = this.slug();
       this.spoilers.level();
       if (!b) return;
       const smooth = shown === slug;
@@ -223,10 +225,6 @@ export class ArticlePage {
         if (smooth) fallback = setTimeout(() => { if (Math.abs(scrollY - y0) < 2) el.scrollIntoView(); }, 1000);
       });
     });
-  }
-
-  protected tocLink(anchor: string): string {
-    return `/${this.slug()}/${anchor}`;
   }
 
   /**
@@ -290,7 +288,7 @@ export class ArticlePage {
     if (getSelection()?.toString().trim()) this.noteSelection();
     heading ??= this.selectedIn ? sectionOf(this.selectedIn) : null;
     const section = heading ? headingText(heading) : '';
-    const url = SITE.url + localized('/' + m.slug + (heading?.id ? '/' + heading.id : ''));
+    const url = SITE.url + localized('/' + m.slug + (heading?.id ? '#' + heading.id : ''));
     const quote = this.selected.length > 600 ? this.selected.slice(0, 600) + '…' : this.selected;
     const body = [
       `**Статья:** [${m.title}](${url})`,

@@ -1,6 +1,7 @@
 import { t } from '../../core/locale';
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Relation } from '../../core/models';
 import { norm } from '../../core/search';
 import { Spoilers } from '../../core/spoilers';
@@ -33,7 +34,9 @@ type View = [number, number, number, number];
 })
 export class RelationsPage {
   protected readonly t = t;
+  /** /relations#<slug> opens the graph on that character; so does ?id=, the address before December 2026. */
   readonly id = input<string>();
+  private readonly fragment = toSignal(inject(ActivatedRoute).fragment);
   protected readonly data = inject(WikiData);
   private readonly spoilers = inject(Spoilers);
   protected readonly types = REL_TYPES;
@@ -150,7 +153,7 @@ export class RelationsPage {
 
   constructor() {
     effect(() => { this.nodes(); untracked(() => this.sized && this.reframe()); });
-    effect(() => { const id = this.id(); if (id) untracked(() => this.select(id)); });
+    effect(() => { const id = this.id() ?? this.fragment(); if (id) untracked(() => this.select(id)); });
     afterNextRender(() => {
       const el = this.svg()!.nativeElement;
       const ro = new ResizeObserver(() => {

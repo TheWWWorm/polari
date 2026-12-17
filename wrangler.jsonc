@@ -10,9 +10,9 @@
     // /slug serves the prerendered slug.html; any other path gets 404.html (the app, with a 404 status),
     // so mistyped addresses are not indexed as copies of the home page
     "not_found_handling": "404-page",
-    // old section addresses /slug/h-section move (301) to their article: see web/worker.js
+    // old addresses /slug/h-section, /map?p=… and /relations?id=… move (301) to their page: see web/worker.js
     "binding": "ASSETS",
-    "run_worker_first": ["/*/h-*"]
+    "run_worker_first": ["/*/h-*", "/*/map", "/*/relations"]
   },
   "routes": [{ "pattern": "polari.wwworm.com", "custom_domain": true }]
 }

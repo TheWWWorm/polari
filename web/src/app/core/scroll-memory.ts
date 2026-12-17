@@ -12,7 +12,7 @@ const SETTLE = 150;
  * which knows nothing of the router's navigation ids (those start again after a reload).
  * Article text arrives after the navigation ends, so the position is re-applied until the page has settled,
  * and given up as soon as the reader scrolls themselves.
- * A new page starts at the top, except a link to a section (/slug/anchor): the article scrolls there
+ * A new page starts at the top, except a link to a section (/slug#anchor): the article scrolls there
  * itself, and a scroll to the top first would make the page jump up and back down.
  */
 @Injectable({ providedIn: 'root' })
@@ -67,7 +67,8 @@ export class ScrollMemory {
   private hasAnchor(): boolean {
     let r = this.router.routerState.snapshot.root;
     while (r.firstChild) r = r.firstChild;
-    return r.paramMap.has('anchor') || !!r.fragment;
+    // /map#place and /relations#name open something on the page, they are not a place to scroll to
+    return r.paramMap.has('anchor') || (r.paramMap.has('slug') && !!r.fragment);
   }
 
   private restore(y: number): void {

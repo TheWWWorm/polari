@@ -1,6 +1,7 @@
 import { t } from '../../core/locale';
 import { Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MapPlace } from '../../core/models';
 import { WikiData } from '../../core/wiki-data';
 import { Stop } from './timeline';
@@ -22,8 +23,12 @@ interface View { z: number; x: number; y: number; base: number; }
 export class MapPage {
   protected readonly t = t;
   protected readonly site = SITE;
-  /** ?p=<place key> opens the map centred on that place. */
+  /**
+   * /map#<place key> opens the map centred on that place; so does ?p=, the address before December 2026.
+   * Links use the fragment: each query was one more copy of this page for search engines.
+   */
   readonly p = input<string>();
+  private readonly fragment = toSignal(inject(ActivatedRoute).fragment);
   protected readonly data = inject(WikiData);
   private readonly router = inject(Router);
 
@@ -42,7 +47,7 @@ export class MapPage {
   private pending = '';
 
   constructor() {
-    effect(() => { const p = this.p(); if (p) untracked(() => (this.pending = p)); });
+    effect(() => { const p = this.p() ?? this.fragment(); if (p) untracked(() => (this.pending = p)); });
   }
 
   /* ---------- view ---------- */

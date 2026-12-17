@@ -120,12 +120,6 @@ for (const lang of ['ru', 'en']) {
     const body = `<main class="boot">${crumbs}<article lang="${a.language ?? lang}"><h1>${esc(a.title)}</h1><p>${esc(description)}</p>${facts ? `<dl>${facts}</dl>` : ''}${html}</article></main>`;
     const options = { path: a.slug, title: `${a.title} · ${config.name}`, description, image: images[a.image]?.src, type: 'article', body, translated: translatedSlugs.has(a.slug) };
     render(options);
-    // book tabs (/slug/h-about …) are real routes: give them the book's own preview and canonical address
-    if (a.type === 'book') for (const tab of ['h-glavy', 'h-about', 'h-pov', 'h-art']) {
-      const html = page(lang, options);
-      write(`${lang}/${a.slug}/${tab}.html`, html);
-      if (lang === 'ru') redirects.push(`/${a.slug}/${tab} /ru/${a.slug}/${tab} 301`);
-    }
   }
   const box = (path, title, description, list) => `<main class="boot"><nav>${otherLanguage(lang, path)}</nav><h1>${esc(title)}</h1><p>${esc(description)}</p>${list ? links(list) : ''}</main>`;
   for (const [path, title, description] of sections) {
@@ -137,8 +131,8 @@ for (const lang of ['ru', 'en']) {
   // places that exist only on the map were once linked as if they had articles (/ru/grejs)
   const slugs = new Set(articles.map((a) => a.slug));
   for (const key of Object.keys(index.ru.data.map.places)) if (!slugs.has(key)) {
-    redirects.push(`/${lang}/${key} /${lang}/map?p=${key} 301`);
-    if (lang === 'ru') redirects.push(`/${key} /ru/map?p=${key} 301`);
+    redirects.push(`/${lang}/${key} /${lang}/map#${key} 301`);
+    if (lang === 'ru') redirects.push(`/${key} /ru/map#${key} 301`);
   }
   redirects.push(`/${lang}/c/event /${lang}/chronology 301`);
   if (lang === 'ru') redirects.push('/c/event /ru/chronology 301');

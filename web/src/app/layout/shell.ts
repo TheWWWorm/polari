@@ -79,6 +79,8 @@ export class Shell {
     return 'M4 4h16v16H4ZM8 8h8M8 12h8M8 16h5';
   }
 
+  protected readonly router = inject(Router);
+
   constructor() {
     // The first click on blurred spoiler text only reveals it — links inside must not fire until then.
     document.addEventListener('click', (ev) => {
@@ -90,7 +92,7 @@ export class Shell {
     }, true);
     // Plain links in generated HTML (article text, search suggestions, 3D labels) go through the router
     // instead of reloading the page; routerLink handles its own clicks and marks them defaultPrevented.
-    const router = inject(Router);
+    const router = this.router;
     document.addEventListener('click', (ev) => {
       const a = (ev.target as Element | null)?.closest?.('a');
       const href = a?.getAttribute('href');

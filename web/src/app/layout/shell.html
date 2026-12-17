@@ -60,6 +60,12 @@
               ><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="navIcon(l[0])" /></svg
               ><span>{{ l[1] }}</span></a
             >
+          } @else if (l[0] === '/random') {
+            <!-- not a link: crawlers have nothing to follow, robots.txt keeps them off the address anyway -->
+            <button type="button" (click)="router.navigateByUrl(l[0])"
+              ><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="navIcon(l[0])" /></svg
+              ><span>{{ l[1] }}</span></button
+            >
           } @else {
             <a
               [routerLink]="l[0]"

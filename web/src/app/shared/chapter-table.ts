@@ -70,7 +70,7 @@ import { WikiData } from '../core/wiki-data';
                 <td>
                   <span [attr.lang]="r.detailLanguage">{{ r.date }}</span><span class="sub" [attr.lang]="r.detailLanguage" [innerHTML]="r.place"></span>
                   @if (r.key && data.extra().map.places[r.key]) {
-                    <a class="sub" routerLink="/map" [queryParams]="{ p: r.key }"
+                    <a class="sub" routerLink="/map" [fragment]="r.key"
                       >{{ t('Показать на карте', 'Show on map') }}</a
                     >
                   }
@@ -92,7 +92,7 @@ import { WikiData } from '../core/wiki-data';
               <p [attr.lang]="r.detailLanguage" [innerHTML]="r.place"></p>
               <p [attr.lang]="r.detailLanguage" [innerHTML]="r.sum"></p>
               @if (r.key && data.extra().map.places[r.key]) {
-                <a routerLink="/map" [queryParams]="{ p: r.key }">{{ t('Показать на карте', 'Show on map') }}</a>
+                <a routerLink="/map" [fragment]="r.key">{{ t('Показать на карте', 'Show on map') }}</a>
               }
             </div>
           </details>

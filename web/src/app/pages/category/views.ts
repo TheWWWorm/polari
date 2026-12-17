@@ -49,7 +49,7 @@ const MONTHS_NOM = [
           </dl>
         </div>
         @if (onMap(g).length) {
-          <a class="ui" routerLink="/map" [queryParams]="{ p: onMap(g)[0] }">{{ t('Показать на карте', 'Show on map') }}</a>
+          <a class="ui" routerLink="/map" [fragment]="onMap(g)[0]">{{ t('Показать на карте', 'Show on map') }}</a>
         }
       </section>
     }

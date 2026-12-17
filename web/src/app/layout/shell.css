@@ -81,6 +81,15 @@
   color: var(--side-ink-2);
   margin: 0 14px 8px;
 }
+.group button {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.group button,
 .side a {
   display: flex;
   align-items: center;
@@ -92,6 +101,7 @@
   font-size: 0.875rem;
   line-height: 1.4;
 }
+.group button:hover,
 .side a:hover {
   background: var(--side-2);
   text-decoration: none;

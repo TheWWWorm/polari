@@ -68,17 +68,17 @@
         <nav class="book-sections" [attr.aria-label]="t('Разделы книги', 'Book sections')">
           @if (chapters().length) {
             <a
-              [routerLink]="tocLink('h-glavy')"
-              [class.active]="!anchor() || anchor() === 'h-glavy'"
+              [routerLink]="'/' + slug()" fragment="h-glavy"
+              [class.active]="!section() || section() === 'h-glavy'"
               >{{ t('Главы', 'Chapters') }}</a
             >
           }
-          <a [routerLink]="tocLink('h-about')" [class.active]="anchor() === 'h-about'">{{ t('О книге', 'About the book') }}</a>
+          <a [routerLink]="'/' + slug()" fragment="h-about" [class.active]="section() === 'h-about'">{{ t('О книге', 'About the book') }}</a>
           @if (narrators().length) {
-            <a [routerLink]="tocLink('h-pov')" [class.active]="anchor() === 'h-pov'">{{ t('Персонажи', 'Characters') }}</a>
+            <a [routerLink]="'/' + slug()" fragment="h-pov" [class.active]="section() === 'h-pov'">{{ t('Персонажи', 'Characters') }}</a>
           }
           @if (articleBody()?.gallery?.length) {
-            <a [routerLink]="tocLink('h-art')" [class.active]="anchor() === 'h-art'">{{ t('Иллюстрации', 'Illustrations') }}</a>
+            <a [routerLink]="'/' + slug()" fragment="h-art" [class.active]="section() === 'h-art'">{{ t('Иллюстрации', 'Illustrations') }}</a>
           }
         </nav>
       } @else {
@@ -205,7 +205,7 @@
                 <app-mini-map [keys]="bookPlaces()" [labels]="false" [minSpan]="20" />
                 <nav [attr.aria-label]="t('Места книги', 'Places in the book')">
                   @for (k of bookPlaces().slice(0, 4); track k) {
-                    <a routerLink="/map" [queryParams]="{ p: k }">{{ data.title(k) }}</a>
+                    <a routerLink="/map" [fragment]="k">{{ data.title(k) }}</a>
                   }
                 </nav>
               </section>
@@ -250,10 +250,10 @@
             @if (onMap() || hasRelations()) {
               <p class="ib-links ui">
                 @if (onMap()) {
-                  <a routerLink="/map" [queryParams]="{ p: m.slug }">{{ t('Показать на карте', 'Show on map') }}</a>
+                  <a routerLink="/map" [fragment]="m.slug">{{ t('Показать на карте', 'Show on map') }}</a>
                 }
                 @if (hasRelations()) {
-                  <a routerLink="/relations" [queryParams]="{ id: m.slug }">{{ t('Связи на схеме', 'View relationships') }}</a>
+                  <a routerLink="/relations" [fragment]="m.slug">{{ t('Связи на схеме', 'View relationships') }}</a>
                 }
               </p>
             }
