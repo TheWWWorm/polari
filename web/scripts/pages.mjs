@@ -2,7 +2,8 @@
 // Unprefixed article and section addresses redirect (301) to their Russian page; only the home page `/`
 // stays unprefixed and resolves the reader's language on startup. It is not a page of its own for search:
 // its canonical is the language home it shows (/ru/ as prerendered), so it never competes with /en/.
-// Every address without a page of its own (old /slug/h-section links, /search/…, mistyped slugs) gets 404.html:
+// Old /slug/h-section addresses move to their article (worker.js), map-only places to the map (below).
+// Every other address without a page of its own (/search/…, mistyped slugs) gets 404.html:
 // the same app with a 404 status, so readers still land on the right page and Google drops the address.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -27,6 +28,12 @@ const url = (lang, path) => ru.url + href(lang, path);
 const xDefault = (path) => url('ru', path);
 // the timeline is the event category under its own name: c/event is not a separate page
 const typePath = (type) => (type === 'event' ? 'chronology' : 'c/' + type);
+// <lastmod> tells crawlers which pages to fetch again: the article's own date from «Что нового», or the last
+// change to every page's HTML if that is later. Move PAGES_CHANGED when the prerendered pages change for search.
+const PAGES_CHANGED = '2026-12-17';
+const changed = new Map();
+for (const { slug, date } of read(OUT, 'data', 'changes.json')) if (!(changed.get(slug) > date)) changed.set(slug, date);
+const lastmod = (path) => (changed.get(path) > PAGES_CHANGED ? changed.get(path) : PAGES_CHANGED);
 const urls = [];
 const redirects = [];
 
@@ -69,6 +76,10 @@ function page(lang, { path, title, description, image, type = 'website', body = 
       : '<div class="boot">Вики загружается…</div>'));
 }
 
+// The header switches language with a <select>, which crawlers cannot follow: prerendered pages carry a plain link too.
+const otherLanguage = (lang, path) => lang === 'ru'
+  ? `<a href="${href('en', path)}" hreflang="en" lang="en">English</a>`
+  : `<a href="${href('ru', path)}" hreflang="ru" lang="ru">Русский</a>`;
 const links = (items) => `<ul>${items.map(([path, text]) => `<li><a href="${href(...path)}">${esc(text)}</a></li>`).join('')}</ul>`;
 
 function write(path, html) {
@@ -98,14 +109,14 @@ for (const lang of ['ru', 'en']) {
     const file = path ? path + '.html' : 'index.html';
     write(`${lang}/${file}`, page(lang, options));
     if (lang === 'ru') path ? redirects.push(`/${path} /ru/${path} 301`) : write(file, page(lang, options));
-    if (lang === 'ru' || translated !== false) urls.push(url(lang, path));
+    if (lang === 'ru' || translated !== false) urls.push([url(lang, path), lastmod(path)]);
   }
   for (const a of articles) {
     const { html, infobox } = read(OUT, dataDir, 'a', a.slug + '.json');
     const { many, about } = config.types[a.type];
     const description = a.summary || about;
     const facts = infobox.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('');
-    const crumbs = `<nav><a href="${href(lang, '')}">${esc(config.name)}</a> › <a href="${href(lang, typePath(a.type))}">${esc(many)}</a></nav>`;
+    const crumbs = `<nav><a href="${href(lang, '')}">${esc(config.name)}</a> › <a href="${href(lang, typePath(a.type))}">${esc(many)}</a>${translatedSlugs.has(a.slug) ? ' · ' + otherLanguage(lang, a.slug) : ''}</nav>`;
     const body = `<main class="boot">${crumbs}<article lang="${a.language ?? lang}"><h1>${esc(a.title)}</h1><p>${esc(description)}</p>${facts ? `<dl>${facts}</dl>` : ''}${html}</article></main>`;
     const options = { path: a.slug, title: `${a.title} · ${config.name}`, description, image: images[a.image]?.src, type: 'article', body, translated: translatedSlugs.has(a.slug) };
     render(options);
@@ -116,13 +127,19 @@ for (const lang of ['ru', 'en']) {
       if (lang === 'ru') redirects.push(`/${a.slug}/${tab} /ru/${a.slug}/${tab} 301`);
     }
   }
-  const box = (title, description, list) => `<main class="boot"><h1>${esc(title)}</h1><p>${esc(description)}</p>${list ? links(list) : ''}</main>`;
+  const box = (path, title, description, list) => `<main class="boot"><nav>${otherLanguage(lang, path)}</nav><h1>${esc(title)}</h1><p>${esc(description)}</p>${list ? links(list) : ''}</main>`;
   for (const [path, title, description] of sections) {
-    render({ path, title: `${title} · ${config.name}`, description, body: box(title, description, lists[path]) });
+    render({ path, title: `${title} · ${config.name}`, description, body: box(path, title, description, lists[path]) });
   }
   const about = lang === 'ru' ? russianDescription : config.about;
   const home = [...sections.map(([path, title]) => [[lang, path], title])];
-  render({ path: '', title: config.name, description: about, image: images.find((i) => /map/.test(i.src))?.src, body: box(config.name, about, home) });
+  render({ path: '', title: config.name, description: about, image: images.find((i) => /map/.test(i.src))?.src, body: box('', config.name, about, home) });
+  // places that exist only on the map were once linked as if they had articles (/ru/grejs)
+  const slugs = new Set(articles.map((a) => a.slug));
+  for (const key of Object.keys(index.ru.data.map.places)) if (!slugs.has(key)) {
+    redirects.push(`/${lang}/${key} /${lang}/map?p=${key} 301`);
+    if (lang === 'ru') redirects.push(`/${key} /ru/map?p=${key} 301`);
+  }
   redirects.push(`/${lang}/c/event /${lang}/chronology 301`);
   if (lang === 'ru') redirects.push('/c/event /ru/chronology 301');
 }
@@ -142,7 +159,7 @@ writeFileSync(join(OUT, '_redirects'), [...aliases, ...redirects].join('\n') + '
 
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `  <url><loc>${esc(u)}</loc></url>`).join('\n')}
+${urls.map(([u, date]) => `  <url><loc>${esc(u)}</loc><lastmod>${date}</lastmod></url>`).join('\n')}
 </urlset>
 `);
 write('robots.txt', `User-agent: *

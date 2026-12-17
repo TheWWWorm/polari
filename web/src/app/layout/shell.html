@@ -81,6 +81,7 @@
     @if (site.translationNote) {
       <p class="about">{{ site.translationNote }}</p>
     }
+    <p class="about"><a [href]="otherLanguage()" [attr.hreflang]="other" [attr.lang]="other">{{ t('This page in English', 'Эта страница на русском') }}</a></p>
   </nav>
   <main class="main" id="main-content" tabindex="-1">
     @if (supplementaryNotice(); as notice) {

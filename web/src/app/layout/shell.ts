@@ -44,6 +44,9 @@ export class Shell {
   protected readonly t = t;
   protected readonly supplementaryNotice = signal('');
   protected readonly locale = LOCALE;
+  /** This page in the other language, as a plain link: crawlers cannot follow the header's <select>. */
+  protected readonly other = LOCALE === 'en' ? 'ru' : 'en';
+  protected readonly otherLanguage = signal(localized('/', this.other));
 
   protected changeLanguage(select: HTMLSelectElement): void {
     const language = select.value;
@@ -115,6 +118,7 @@ export class Shell {
       const article = data.get(path.split('/')[1]);
       const description = article?.summary || SITE.sections.find(([p]) => '/' + p === path)?.[2] || SITE.about;
       meta.updateTag({ name: 'description', content: description });
+      this.otherLanguage.set(localized(article ? '/' + article.slug : path, this.other));
       // `/` picks the reader's language itself, so its canonical is the language home it shows (/ru/ or /en/):
       // were `/` its own canonical, Google would fold /en/ into it whenever it renders `/` in English
       if (canonical) canonical.href = SITE.url + localized(article ? '/' + article.slug : path, article?.language ?? LOCALE);

@@ -2,13 +2,17 @@
 // Cloudflare reads this file on every push: `wrangler deploy` runs the build below, then uploads the assets.
 {
   "name": "polari",
+  "main": "./web/worker.js",
   "compatibility_date": "2026-10-01",
   "build": { "command": "cd web && npm ci && npm run build" },
   "assets": {
     "directory": "./web/dist/web/browser",
     // /slug serves the prerendered slug.html; any other path gets 404.html (the app, with a 404 status),
-    // so stale addresses such as /slug/h-section are not indexed as copies of the home page
-    "not_found_handling": "404-page"
+    // so mistyped addresses are not indexed as copies of the home page
+    "not_found_handling": "404-page",
+    // old section addresses /slug/h-section move (301) to their article: see web/worker.js
+    "binding": "ASSETS",
+    "run_worker_first": ["/*/h-*"]
   },
   "routes": [{ "pattern": "polari.wwworm.com", "custom_domain": true }]
 }

@@ -34,6 +34,12 @@ createServer(async (req, res) => {
   if (path !== '/' && (await isFile(file))) target = file;
   else if (path !== '/' && (await isFile(file.replace(/\/$/, '') + '.html'))) target = file.replace(/\/$/, '') + '.html';
   else if (path !== '/' && (await isFile(join(file, 'index.html')))) target = join(file, 'index.html');
+  // old section addresses move to their article, as worker.js does
+  const old = target.endsWith('404.html') && /^(?:\/(ru|en))?\/([^/]+)\/(h-[^/]*)\/?$/.exec(path);
+  if (old && (await isFile(join(ROOT, old[1] ?? 'ru', old[2] + '.html')))) {
+    res.writeHead(301, { Location: `/${old[1] ?? 'ru'}/${old[2]}#${encodeURIComponent(old[3])}` }).end();
+    return;
+  }
   try {
     const body = await readFile(target);
     res.writeHead(target.endsWith('404.html') && !path.endsWith('404.html') ? 404 : 200, { 'Content-Type': TYPES[extname(target)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' });
