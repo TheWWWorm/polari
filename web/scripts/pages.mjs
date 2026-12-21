@@ -24,7 +24,7 @@ const pathLocale = (p) => /^\/(ru|en)(?=\/|$)/.test(p);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const href = (lang, path) => `/${lang}/${path}`;
 const url = (lang, path) => ru.url + href(lang, path);
-// x-default is the Russian page, the home page included (`/` canonicalises to a language home)
+// x-default is the Russian page, the home page included (`/` is not a page: worker.js redirects it to a language home)
 const xDefault = (path) => url('ru', path);
 // the timeline is the event category under its own name: c/event is not a separate page
 const typePath = (type) => (type === 'event' ? 'chronology' : 'c/' + type);

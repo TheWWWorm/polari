@@ -38,9 +38,18 @@ function preference(): string | null {
   try { return localStorage.getItem(PREFERENCE); } catch { return null; }
 }
 
+// The server reads the choice from a cookie to send the bare root to this language (worker.js).
+function rememberForServer(locale: WikiLocale): void {
+  document.cookie = `${PREFERENCE}=${locale}; path=/; max-age=31536000; SameSite=Lax`;
+}
+
 export function rememberLocale(locale: WikiLocale): void {
   try { localStorage.setItem(PREFERENCE, locale); } catch { /* storage unavailable */ }
+  rememberForServer(locale);
 }
+
+// a choice made before the cookie existed
+{ const stored = preference(); if (isLocale(stored)) rememberForServer(stored); }
 
 export const ENTRY = entryUrl(new URL(location.href), preference(), navigator.languages?.length ? navigator.languages : [navigator.language]);
 export const LOCALE = ENTRY.locale;
